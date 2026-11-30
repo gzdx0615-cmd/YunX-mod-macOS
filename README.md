@@ -7,7 +7,7 @@
 
 </div>
 
-YunX-Z 是由 [gzdx0615-cmd](https://github.com/gzdx0615-cmd) 主导推进和维护的 macOS 下载工具，围绕多平台解析、媒体下载和 Mac 原生体验持续完善。
+YunX-Z 是一款持续完善的 macOS 下载工具，由 [gzdx0615-cmd](https://github.com/gzdx0615-cmd) 维护，专注多平台解析、媒体下载和 Mac 原生体验。
 
 本项目以补齐既有 macOS 版本的桌面功能为起点，对照 Windows 桌面版的功能体系完成代码整合与平台适配，并新增 X（Twitter）公开帖子解析、浏览器下载入口及双架构构建交付。
 
@@ -15,7 +15,7 @@ YunX-Z 是由 [gzdx0615-cmd](https://github.com/gzdx0615-cmd) 主导推进和维
 
 - **功能补齐与整合**：将视频解析与媒体下载、多账号管理、浏览器助手、GitHub 镜像、P2P 和下载器增强流程整合到 macOS 版本。
 - **macOS 适配**：处理 Apple Silicon / Intel 原生依赖、FFmpeg 私有安装、JavaFX 预览、系统代理、Keychain 及旧凭证兼容，衔接 Finder、Dock、通知和下载保活。
-- **X 解析扩展**：新增公开帖子的视频、动图和图片解析、清晰度选择及浏览器快捷下载入口。
+- **解析与音频扩展**：新增 X 公开帖子的视频、动图和图片解析、清晰度选择及浏览器快捷下载入口；支持抖音视频解析后仅保存 MP3 音频。
 - **测试与交付**：补充数据库迁移、下载器、本地桥接与解析测试，建立两种 Mac 架构的测试、打包、启动检查与 Release 校验流程。
 
 上述工作包含对成熟功能的移植整合，也包含本项目新增实现；具体范围见 [适配说明](docs/MACOS-PARITY.md)。项目沿用 YunX 开源体系，作者与来源见 [项目沿革与致谢](docs/ACKNOWLEDGEMENTS.md)。

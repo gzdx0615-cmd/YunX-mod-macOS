@@ -105,7 +105,7 @@ jobs:
           cat > release-notes.md <<'NOTES'
           YunX-Z v1.3.6：抖音视频新增“仅保存音频（MP3）”，统一更新开源致谢中的维护者与贡献说明，修正应用图标透明边距和显示比例。MP3 保存视频中的完整音轨，需要安装 FFmpeg 引擎。
 
-          由 gzdx0615-cmd 主导推进桌面功能补齐、Mac 适配与版本交付。项目沿革和作者分工见仓库 docs/ACKNOWLEDGEMENTS.md。本版本仍为 Beta，未做 Apple Developer 签名和公证。
+          由 gzdx0615-cmd 持续维护，逐步完善桌面功能整合、Mac 适配与版本交付。项目沿革和作者分工见仓库 docs/ACKNOWLEDGEMENTS.md。本版本仍为 Beta，未做 Apple Developer 签名和公证。
 
           安装：M 系列 Mac 选择 arm64，Intel Mac 选择 x86_64；打开 DMG 后将应用拖到“应用程序”。首次运行如被 macOS 拦截，可到“系统设置 → 隐私与安全性”允许打开。
 
