@@ -38,6 +38,10 @@ YunX-Z 是由 [gzdx0615-cmd](https://github.com/gzdx0615-cmd) 主导推进和维
 
 完整功能与平台差异见 [功能清单](docs/FEATURES.md) 和 [本次移植与验证说明](docs/MACOS-PARITY.md)。
 
+## 抖音 MP3 音频下载
+
+解析抖音视频后，点击下载可选择“保存视频”或“仅保存音频（MP3）”。MP3 保存视频中的完整音轨，包含人声与背景声，不进行人声分离。请先在引擎管理中安装 FFmpeg；缺少引擎时会明确提示，失败时不会把原视频伪装成 MP3。图集及 Live Photo 继续使用原下载流程。
+
 ## X（Twitter）解析
 
 支持 `x.com` / `twitter.com` 的公开帖子链接、`/i/status/`、`/i/web/status/`、`/i/videos/` 及 `t.co` 短链。视频可选清晰度，动图按 MP4 保存，图片取原图，多媒体帖可批量下载。浏览器助手已加入 X 帖子快捷下载卡片。
@@ -61,9 +65,9 @@ YunX-Z 是由 [gzdx0615-cmd](https://github.com/gzdx0615-cmd) 主导推进和维
 
 ## 安装包下载
 
-[YunX-Z v1.3.5-beta1 测试版](https://github.com/gzdx0615-cmd/YunX-mod-macOS/releases/tag/v1.3.5-beta1)：M 系列 Mac 选择 `arm64.dmg`，Intel Mac 选择 `x86_64.dmg`。
+[YunX-Z v1.3.6-beta1 测试版](https://github.com/gzdx0615-cmd/YunX-mod-macOS/releases/tag/v1.3.6-beta1)：M 系列 Mac 选择 `arm64.dmg`，Intel Mac 选择 `x86_64.dmg`。
 
-2026-11-30 的两种 Mac 架构构建均完成原生测试和打包后启动检查，截图与 SHA-256 已随 Release 提供；X 公开视频解析及视频数据读取另经线上测试。
+2026-11-30 的两种 Mac 架构构建均完成原生测试、从 DMG 安装和启动检查。系统读取的图标在 128 像素画布上为 102 像素，对照 Finder 的 104 像素，比例检查通过。截图、图标报告与 SHA-256 随 Release 提供；X 公开视频解析及视频数据读取另经线上测试。
 
 ## 验证范围
 
