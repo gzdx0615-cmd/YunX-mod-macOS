@@ -46,7 +46,7 @@ object TrayManager {
             popup.addSeparator()
             popup.add(MenuItem("退出").also { it.addActionListener { onExit() } })
         }
-        val icon = TrayIcon(image.getScaledInstance(16, 16, Image.SCALE_SMOOTH), "YunX-OS").apply {
+        val icon = TrayIcon(image.getScaledInstance(16, 16, Image.SCALE_SMOOTH), "YunX-Z").apply {
             isImageAutoSize = true
             // Windows 使用 Win32 菜单桥接；macOS/Linux 使用 AWT 原生托盘菜单。
             popupMenu = popup
@@ -87,6 +87,10 @@ object TrayManager {
         val icon = trayIcon ?: return
         runCatching { icon.displayMessage(title, message, TrayIcon.MessageType.NONE) }
             .onFailure { Log.w("YunX-Tray", "showNotification failed: ${it.message}") }
+    }
+
+    fun setProgressTooltip(text: String?) {
+        java.awt.EventQueue.invokeLater { trayIcon?.toolTip = text ?: "YunX-Z" }
     }
 
     /** 从 classpath 加载 icon.png */

@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "YunX-Z 下载助手",
+    "description": "扩展名称"
+  },
+  "extDescription": {
+    "message": "嗅探网页资源并接管浏览器下载，交给YunX-Z多线程下载；支持一键归还浏览器下载。",
+    "description": "扩展简介"
+  }
+}

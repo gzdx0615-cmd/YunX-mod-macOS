@@ -1,0 +1,20 @@
+YunX-Z — independent modified desktop application
+
+This project contains code derived from:
+- CYQawa/YunX: https://github.com/CYQawa/YunX
+- tidain/YunX-Desktop: https://github.com/tidain/YunX-Desktop
+- QYss777/YunX-macOS: https://github.com/QYss777/YunX-macOS
+
+Original Windows copyright notice: Copyright (C) 2026 tidain.
+Existing source copyright and license notices remain in force.
+Modifications for YunX-Z are maintained in:
+https://github.com/gzdx0615-cmd/YunX-mod-macOS
+
+YunX-Z and its modifications are distributed under GNU AGPL-3.0.
+See LICENSE for the complete license and warranty disclaimer.
+Third-party components retain their respective licenses.
+
+Brand changes: the application name and icon were replaced; donation QR codes,
+group-chat/promotional entry points and the upstream announcement integration
+were removed. Attribution, copyright notices, corresponding source access and
+license information are retained in the application's Open Source Credits.

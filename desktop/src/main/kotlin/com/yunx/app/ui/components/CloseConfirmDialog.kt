@@ -62,7 +62,7 @@ fun CloseConfirmDialog(
     FadeAlertDialog(
         visible = visible,
         onDismissRequest = { onDismiss(CloseChoice.CANCEL, false) },
-        title = { Text("关闭 YunX-OS") },
+        title = { Text("关闭 YunX-Z") },
         text = {
             Column {
                 Text(

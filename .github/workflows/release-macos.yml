@@ -1,0 +1,113 @@
+name: Prepare tested macOS release
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful macOS build run ID
+        required: true
+        type: string
+      tag:
+        description: New prerelease tag (for example v1.3.4-x-beta.1)
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN_ID: ${{ inputs.run_id }}
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Verify source build
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[a-z0-9.-]+$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN_ID" > build-run.json
+          jq -e --arg repo "$GH_REPO" '.conclusion == "success" and .head_repository.full_name == $repo and .head_branch == "main" and .path == ".github/workflows/macos.yml"' build-run.json
+          sha=$(jq -r .head_sha build-run.json)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          pattern: YunX-Z-*
+          path: artifacts
+      - name: Validate reports and prepare installers
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          python3 - <<'PY'
+          import glob, hashlib, json, os, pathlib, shutil, xml.etree.ElementTree as E
+          dest = pathlib.Path('dist')
+          tag = os.environ['RELEASE_TAG']
+          summary = {}
+          for arch in ['arm64', 'x86_64']:
+              root = pathlib.Path('artifacts') / ('YunX-Z-' + arch)
+              reports = list(root.glob('test-results/test/TEST-*.xml'))
+              assert reports, 'Missing native test reports: ' + arch
+              counts = dict(tests=0, failures=0, errors=0, skipped=0)
+              for report in reports:
+                  node = E.parse(report).getroot()
+                  for key in counts:
+                      counts[key] += int(node.attrib.get(key, 0))
+              assert counts['tests'] > 0 and counts['failures'] == 0 and counts['errors'] == 0, (arch, counts)
+              key_tests = root / 'test-results/test/TEST-com.yunx.app.data.security.MacCredentialCompatibilityTest.xml'
+              assert int(E.parse(key_tests).getroot().attrib.get('skipped', 0)) == 0
+              screenshot = root / 'smoke/desktop.png'
+              assert screenshot.is_file() and screenshot.stat().st_size > 0
+              shutil.copy2(screenshot, dest / ('Startup-' + arch + '.png'))
+              dmg = list(root.glob('compose/binaries/main/dmg/*.dmg'))
+              assert len(dmg) == 1, 'Missing or ambiguous DMG: ' + arch
+              for suffix in ['dmg', 'pkg']:
+                  files = list(root.glob('compose/binaries/main/' + suffix + '/*.' + suffix))
+                  if suffix == 'pkg' and not files:
+                      continue
+                  assert len(files) == 1
+                  filename = 'YunX-Z-' + tag.removeprefix('v') + '-' + arch + '.' + suffix
+                  shutil.copy2(files[0], dest / filename)
+              summary[arch] = counts
+          with open(dest / 'SHA256SUMS', 'w') as out:
+              for path in sorted(dest.iterdir()):
+                  if path.name == 'SHA256SUMS':
+                      continue
+                  digest = hashlib.file_digest(path.open('rb'), 'sha256').hexdigest()
+                  out.write(digest + '  ' + path.name + '\n')
+          pathlib.Path('native-tests.json').write_text(json.dumps(summary, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-release-review
+          path: |
+            dist/Startup-*.png
+            native-tests.json
+      - name: Create draft prerelease
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<'NOTES'
+          YunX-Z：完善 macOS 多平台解析与下载体验，提供 X 公开媒体解析、浏览器下载入口与双架构安装包。
+
+          由 gzdx0615-cmd 主导推进桌面功能补齐、Mac 适配与版本交付。项目沿革和作者分工见仓库 docs/ACKNOWLEDGEMENTS.md。本版本仍为 Beta，未做 Apple Developer 签名和公证。
+
+          安装：M 系列 Mac 选择 arm64，Intel Mac 选择 x86_64；打开 DMG 后将应用拖到“应用程序”。首次运行如被 macOS 拦截，可到“系统设置 → 隐私与安全性”允许打开。
+
+          X 私密/登录受限内容、直播和外站视频暂不支持。访问 X 需要代理时，在应用设置中配置代理。
+          NOTES
+          printf '\n构建提交：`%s`\n\n验证工作流：https://github.com/%s/actions/runs/%s\n\nMac 原生测试结果：\n```json\n' "$SOURCE_SHA" "$GH_REPO" "$BUILD_RUN_ID" >> release-notes.md
+          cat native-tests.json >> release-notes.md
+          printf '\n```\n\n两种架构均完成打包后进程启动检查，并附启动截图；这不等于所有平台功能均已逐项手工验收。\n' >> release-notes.md
+          shopt -s nullglob
+          assets=(dist/*.dmg dist/*.pkg dist/Startup-*.png dist/SHA256SUMS)
+          gh release create "$RELEASE_TAG" "${assets[@]}" --repo "$GH_REPO" --target "$SOURCE_SHA" --draft --prerelease --title "YunX-Z $RELEASE_TAG" --notes-file release-notes.md
