@@ -66,6 +66,10 @@ jobs:
               screenshot = root / 'smoke/desktop.png'
               assert screenshot.is_file() and screenshot.stat().st_size > 0
               shutil.copy2(screenshot, dest / ('Startup-' + arch + '.png'))
+              sizing = root / 'smoke/icon-sizing.json'
+              assert sizing.is_file(), 'Missing installed icon verification: ' + arch
+              shutil.copy2(sizing, dest / ('Icon-sizing-' + arch + '.json'))
+              shutil.copy2(root / 'smoke/Installed-icon.png', dest / ('Installed-icon-' + arch + '.png'))
               dmg = list(root.glob('compose/binaries/main/dmg/*.dmg'))
               assert len(dmg) == 1, 'Missing or ambiguous DMG: ' + arch
               for suffix in ['dmg', 'pkg']:
@@ -89,6 +93,8 @@ jobs:
           name: mac-release-review
           path: |
             dist/Startup-*.png
+            dist/Installed-icon-*.png
+            dist/Icon-sizing-*.json
             native-tests.json
       - name: Create draft prerelease
         env:
@@ -97,7 +103,7 @@ jobs:
         run: |
           set -euo pipefail
           cat > release-notes.md <<'NOTES'
-          YunX-Z：完善 macOS 多平台解析与下载体验，提供 X 公开媒体解析、浏览器下载入口与双架构安装包。
+          YunX-Z v1.3.6：抖音视频新增“仅保存音频（MP3）”，统一更新开源致谢中的维护者与贡献说明，修正应用图标透明边距和显示比例。MP3 保存视频中的完整音轨，需要安装 FFmpeg 引擎。
 
           由 gzdx0615-cmd 主导推进桌面功能补齐、Mac 适配与版本交付。项目沿革和作者分工见仓库 docs/ACKNOWLEDGEMENTS.md。本版本仍为 Beta，未做 Apple Developer 签名和公证。
 
@@ -109,5 +115,5 @@ jobs:
           cat native-tests.json >> release-notes.md
           printf '\n```\n\n两种架构均完成打包后进程启动检查，并附启动截图；这不等于所有平台功能均已逐项手工验收。\n' >> release-notes.md
           shopt -s nullglob
-          assets=(dist/*.dmg dist/*.pkg dist/Startup-*.png dist/SHA256SUMS)
+          assets=(dist/*.dmg dist/*.pkg dist/Startup-*.png dist/Installed-icon-*.png dist/Icon-sizing-*.json dist/SHA256SUMS)
           gh release create "$RELEASE_TAG" "${assets[@]}" --repo "$GH_REPO" --target "$SOURCE_SHA" --draft --prerelease --title "YunX-Z $RELEASE_TAG" --notes-file release-notes.md

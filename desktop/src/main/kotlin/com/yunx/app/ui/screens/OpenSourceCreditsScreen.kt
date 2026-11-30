@@ -32,7 +32,7 @@ fun OpenSourceCreditsScreen(onBack: () -> Unit) {
             SourceCredit("CYQawa · YunX", "原始 Android 项目", "https://github.com/CYQawa/YunX")
             SourceCredit("tidain · YunX-Desktop", "Windows 桌面实现与功能来源", "https://github.com/tidain/YunX-Desktop")
             SourceCredit("QYss777 · YunX-macOS", "macOS 移植基础", "https://github.com/QYss777/YunX-macOS")
-            SourceCredit("YunX-Z · 完整对应源码", "本分支的源码、修改记录与构建说明", "https://github.com/gzdx0615-cmd/YunX-mod-macOS")
+            SourceCredit("gzdx0615-cmd · YunX-Z", "桌面功能补齐与 macOS 深度适配，新增 X 解析，持续维护与版本发布", "https://github.com/gzdx0615-cmd/YunX-mod-macOS")
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("版权与 GNU AGPL-3.0", style = MaterialTheme.typography.titleMedium)

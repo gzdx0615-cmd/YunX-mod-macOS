@@ -34,15 +34,29 @@ jobs:
         run: test "$(uname -m)" = '${{ matrix.arch }}'
       - name: Compile, test, and package
         run: gradle :desktop:test :desktop:packageDmg --stacktrace
+      - name: Install DMG and verify system icon size
+        run: |
+          dmg=$(find desktop/build/compose/binaries/main/dmg -name '*.dmg' -print -quit)
+          volume="$RUNNER_TEMP/yunxz-mounted"
+          mkdir -p "$volume" desktop/build/smoke
+          hdiutil attach "$dmg" -mountpoint "$volume" -nobrowse
+          ditto "$volume/YunX-Z.app" /Applications/YunX-Z.app
+          hdiutil detach "$volume"
+          swift tools/verify-macos-icon.swift /Applications/YunX-Z.app desktop/build/smoke
       - name: Smoke launch packaged app
         env:
           YUNX_DESKTOP_DATA_DIR: ${{ runner.temp }}/yunx-smoke-data
         run: |
-          app=$(find desktop/build/compose/binaries/main/app -maxdepth 1 -name '*.app' -print -quit)
+          app=/Applications/YunX-Z.app
           test -n "$app"
           mkdir -p desktop/build/smoke
-          "$app/Contents/MacOS/YunX-Z" > desktop/build/smoke/console.log 2>&1 &
-          app_pid=$!
+          open -n --env "YUNX_DESKTOP_DATA_DIR=$YUNX_DESKTOP_DATA_DIR" "$app"
+          for attempt in $(seq 1 10); do
+            app_pid=$(pgrep -f "$app/Contents/MacOS/YunX-Z" | head -1 || true)
+            test -n "$app_pid" && break
+            sleep 1
+          done
+          test -n "$app_pid"
           trap 'kill "$app_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 25); do
             if ! kill -0 "$app_pid" 2>/dev/null; then
