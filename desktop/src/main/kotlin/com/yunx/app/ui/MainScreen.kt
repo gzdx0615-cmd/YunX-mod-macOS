@@ -88,6 +88,7 @@ import com.yunx.app.data.network.TokenCheck
 import com.yunx.app.data.network.UCApi
 import com.yunx.app.data.network.XunleiApi
 import com.yunx.app.data.network.video.VideoMedia
+import com.yunx.app.data.network.video.VideoMediaKind
 import com.yunx.app.data.network.video.VideoParseResult
 import com.yunx.app.data.network.video.VideoPlatform
 import com.yunx.app.data.download.VideoDownloads
@@ -1613,7 +1614,8 @@ private suspend fun enqueueVideoMedias(
         size: Long,
         mergeAudioUrl: String = "",
         mergeAudioHeaders: Map<String, String> = emptyMap(),
-        motionUrl: String = ""
+        motionUrl: String = "",
+        audioOutput: String = ""
     ) {
         if (url.isBlank()) return
         downloadManager.enqueue(
@@ -1625,7 +1627,8 @@ private suspend fun enqueueVideoMedias(
             // DASH 音轨 / 动图资源随任务落库，由 DownloadManager 决定是否合轨或合成
             mergeAudioUrl = mergeAudioUrl,
             mergeAudioHeaders = mergeAudioHeaders,
-            motionUrl = motionUrl
+            motionUrl = motionUrl,
+            audioOutput = audioOutput
         )
         queued++
     }
@@ -1635,6 +1638,13 @@ private suspend fun enqueueVideoMedias(
         val ext = baseName.substringAfterLast('.', "mp4").ifBlank { "mp4" }
         val dash = media.audioUrl.isNotBlank()
         when {
+            streamMode == VideoStreamMode.MP3 && media.kind == VideoMediaKind.VIDEO -> enqueueOne(
+                url = media.audioUrl.ifBlank { media.url },
+                fileName = "$stem.mp3",
+                headers = if (media.audioUrl.isBlank()) media.headers else media.audioHeaders,
+                size = -1L,
+                audioOutput = "mp3"
+            )
             // 非分轨媒体（或用户选「合并」）：保持原有行为
             !dash || streamMode == VideoStreamMode.MERGE -> enqueueOne(
                 url = media.url,

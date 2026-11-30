@@ -46,7 +46,7 @@ import com.yunx.app.ui.viewmodel.VideoResolveViewModel
  * - [VIDEO]：只下视频轨（.mp4，无声）
  * - [SEPARATE]：两轨都下但**不合轨**，保存成两个独立文件
  */
-enum class VideoStreamMode { MERGE, AUDIO, VIDEO, SEPARATE }
+enum class VideoStreamMode { MERGE, AUDIO, VIDEO, SEPARATE, MP3 }
 
 /**
  * 视频解析页宿主：加载 / 错误 / 结果三种状态 + 全屏看图。
@@ -74,16 +74,27 @@ fun VideoResolveScreen(
     // 分轨媒体（B 站 DASH）下载前的方式选择：非空表示等待用户选「合并 / 仅音频 / 仅视频 / 分别保存」
     var pendingStream by remember { mutableStateOf<List<VideoMedia>?>(null) }
 
+    var pendingAudioChoice by remember { mutableStateOf<List<VideoMedia>?>(null) }
+
     // 含动图先问格式；含分轨再问下载方式；其余直接进下载队列
     fun startDownload(medias: List<VideoMedia>) {
         when {
+            (state as? VideoResolveUiState.Success)?.result?.platform == com.yunx.app.data.network.video.VideoPlatform.DOUYIN &&
+                medias.all { it.kind == VideoMediaKind.VIDEO && !it.isHls } -> pendingAudioChoice = medias
             medias.any { it.motionUrl.isNotBlank() } -> pendingMotion = medias
             medias.any { it.audioUrl.isNotBlank() } -> pendingStream = medias
             else -> onDownload(medias, VideoStreamMode.MERGE)
         }
     }
 
-    BackHandler { onBack() }
+    BackHandler {
+        when {
+            pendingAudioChoice != null -> pendingAudioChoice = null
+            pendingStream != null -> pendingStream = null
+            pendingMotion != null -> pendingMotion = null
+            else -> onBack()
+        }
+    }
 
     Box(
         modifier = modifier
@@ -167,6 +178,21 @@ fun VideoResolveScreen(
                 },
                 onDismiss = { pendingMotion = null }
             )
+        }
+
+        pendingAudioChoice?.let { medias ->
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
+                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Column(Modifier.padding(24.dp).widthIn(max = 440.dp)) {
+                        Text("下载方式", style = MaterialTheme.typography.titleLarge)
+                        Spacer(Modifier.height(12.dp))
+                        Text("保存完整视频，或仅保存视频中的音频（包含人声与背景声）。")
+                        TextButton(onClick = { pendingAudioChoice = null; onDownload(medias, VideoStreamMode.MERGE) }) { Text("保存视频") }
+                        TextButton(onClick = { pendingAudioChoice = null; onDownload(medias, VideoStreamMode.MP3) }) { Text("仅保存音频（MP3）") }
+                        TextButton(onClick = { pendingAudioChoice = null }) { Text("取消") }
+                    }
+                }
+            }
         }
 
         // 分轨媒体（B 站 DASH）：下载前询问「合并 / 仅音频 / 仅视频 / 分别保存」

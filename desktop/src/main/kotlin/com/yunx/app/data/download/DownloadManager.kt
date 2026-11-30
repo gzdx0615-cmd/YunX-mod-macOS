@@ -776,6 +776,7 @@ class DownloadManager(
         motionUrl: String = "",
         /** 本任务的下载线程数覆盖（浏览器插件按用户弹窗选择传入）；0 = 跟随平台的线程数设置 */
         threads: Int = 0,
+        audioOutput: String = "",
         /** 下载成功完成后的清理回调（如删除网盘临时转存文件）；失败/取消不触发。
          * 注意：必须是最后一个参数（调用点有大量尾随 lambda 用法，放它之后会编译失败）。 */
         onComplete: suspend () -> Unit = {}
@@ -816,7 +817,8 @@ class DownloadManager(
                             encodeHeaders(mergeAudioHeaders, "download.mergeAudioHeaders")
                         },
                         motionUrl = motionUrl.trim(),
-                        threads = threads.coerceAtLeast(0)
+                        threads = threads.coerceAtLeast(0),
+                        audioOutput = audioOutput
                     )
                 )
             }
@@ -870,7 +872,7 @@ class DownloadManager(
         // 引擎分流：选了 Gopeed 且内核已导入时由外部引擎执行（GitHub 除外，见 shouldUseEngine）。
         // ★ DASH 合轨 / 动图合成只能在应用内做：引擎只会下主 URL，不会拉音轨、不会合成，
         //   所以这两类任务强制走内置下载器。
-        val needsLocalPipeline = mergeAudioUrl.isNotBlank() || motionUrl.isNotBlank()
+        val needsLocalPipeline = mergeAudioUrl.isNotBlank() || motionUrl.isNotBlank() || audioOutput.isNotBlank()
         if (!needsLocalPipeline && shouldUseEngine(taskPlatform)) {
             startViaEngine(id, url, safeName, headers, taskPlatform, saveDir)
         } else {
@@ -925,7 +927,8 @@ class DownloadManager(
             // DASH 合轨 / 动态照片任务的「重新下载」也必须带上另外几路资源，否则只会下到半截内容
             mergeAudioUrl = task.mergeAudioUrl,
             mergeAudioHeaders = loadPersistedMergeAudioHeaders(task.mergeAudioHeadersJson),
-            motionUrl = task.motionUrl
+            motionUrl = task.motionUrl,
+            audioOutput = task.audioOutput
         )
         return true
     }
@@ -1857,6 +1860,10 @@ class DownloadManager(
 
         // ★ 以下两条分支必须排在 HLS 判断之前：它们是「多资源合成一个文件」的语义，
         //   主 URL 的扩展名（静图 jpg / 视频轨 m4s）不能决定下载方式。
+        if (task.audioOutput == "mp3") {
+            mp3Download(id, task, headers)
+            return
+        }
         // ① 动态照片（Motion Photo）：静图 + 动图资源 → 单文件
         if (task.motionUrl.isNotBlank()) {
             Log.d(
@@ -2671,6 +2678,38 @@ class DownloadManager(
      * 失败**不再抛给 runTaskWithRetry**：合轨失败不是网络抖动，自动重试只会白下几十 MB；
      * 暂停/取消仍按 CancellationException 原样上抛（交给 pause 的状态处理）。
      */
+    /** Download to private cache, convert locally, and publish only the real MP3. */
+    private suspend fun mp3Download(id: Long, task: DownloadTaskEntity, headers: Map<String, String>) {
+        if (FfplayManager.locateFfmpeg() == null) {
+            EngineInstallPrompt.ask(EngineInstallPrompt.Reason.MERGE)
+            throw IllegalStateException("保存 MP3 需要 FFmpeg，请在引擎管理中安装后重试")
+        }
+        val dir = chunkDirOf(id).apply { mkdirs() }
+        val source = File(dir, "audio-source").apply { delete() }
+        val output = File(dir, "audio.mp3")
+        try {
+            val total = downloader.getTotalSize(task.url, headers) ?: 0L
+            val bytes = AtomicLong(0L)
+            val lastAt = AtomicLong(0L)
+            val ok = downloader.downloadFull(id, task.url, source, headers, total) { count ->
+                speedLimiter.awaitAllow(count)
+                val downloaded = bytes.addAndGet(count)
+                if (isTaskActive()) {
+                    persistProgressIfDue(id, downloaded, total, force = false, lastAt = lastAt)
+                    notifyProgress(id, task.fileName, downloaded, total)
+                }
+            }
+            if (!ok) throw IllegalStateException("音频源下载失败")
+            if (!isTaskActive()) return
+            Mp3Encoder.convert(source, output)
+            if (!isTaskActive()) return
+            finishDownload(id, dir, listOf(output), task.fileName, output.length(), effectiveSaveDir(task))
+        } finally {
+            source.delete()
+            output.delete()
+        }
+    }
+
     private suspend fun dashMergeDownload(id: Long, task: DownloadTaskEntity, headers: Map<String, String>) {
         if (!isTaskActive()) return
         val mergeDir = AppContext.mergeDir.apply { mkdirs() }

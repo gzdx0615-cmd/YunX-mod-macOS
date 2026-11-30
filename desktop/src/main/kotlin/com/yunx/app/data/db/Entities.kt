@@ -186,6 +186,8 @@ data class DownloadTaskEntity(
     val motionUrl: String = "",
     /** 本任务的下载线程数覆盖（浏览器插件按用户弹窗选择传入）；0 = 跟随平台的线程数设置 */
     val threads: Int = 0,
+    /** 显式音频导出格式；空串保持原媒体下载。 */
+    val audioOutput: String = "",
     val createTime: Long = System.currentTimeMillis()
 ) {
     companion object {
